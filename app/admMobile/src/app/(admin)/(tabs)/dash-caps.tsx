@@ -32,9 +32,44 @@ const COR_PRINCIPAL = '#8754bf';
 
 const converterUnidades = (kg: number) => Math.round(kg * 500);
 
-const formatarData = (data: string) => {
+// Converte AAAA-MM-DD para DD-MM-AAAA
+const converterDataParaExibicao = (data: string) => {
   const [ano, mes, dia] = data.slice(0, 10).split('-');
-  return `${dia}/${mes}/${ano}`;
+  return `${dia}-${mes}-${ano}`;
+};
+
+// Converte DD-MM-AAAA para AAAA-MM-DD
+const converterDataParaBanco = (data: string) => {
+  const [dia, mes, ano] = data.split('-');
+  return `${ano}-${mes}-${dia}`;
+};
+
+// Valida se a data existe no calendário
+const validarData = (data: string) => {
+  const partes = data.split('-');
+
+  if (partes.length !== 3) return false;
+
+  const [dia, mes, ano] = partes.map(Number);
+
+  if (
+    !Number.isInteger(dia) ||
+    !Number.isInteger(mes) ||
+    !Number.isInteger(ano) ||
+    ano < 1900 ||
+    mes < 1 ||
+    mes > 12
+  ) {
+    return false;
+  }
+
+  const dataVerificada = new Date(ano, mes - 1, dia);
+
+  return (
+    dataVerificada.getFullYear() === ano &&
+    dataVerificada.getMonth() === mes - 1 &&
+    dataVerificada.getDate() === dia
+  );
 };
 
 function Campo({
@@ -74,8 +109,9 @@ export default function DashRegistration() {
 
   // CADASTRO MANUAL
   const [data, setData] = useState(
-    `${anoAtual}-${mesAtual}-${String(hoje.getDate()).padStart(2, '0')}`
+    `${String(hoje.getDate()).padStart(2, '0')}-${mesAtual}-${anoAtual}`
   );
+
   const [peso, setPeso] = useState('');
 
   // EDIÇÃO
@@ -187,15 +223,25 @@ export default function DashRegistration() {
   const salvarDoacao = async () => {
     const pesoNumerico = Number(peso.replace(',', '.'));
 
-    if (!data || !peso || !Number.isFinite(pesoNumerico) || pesoNumerico <= 0) {
-      Alert.alert('Atenção', 'Informe uma data e um peso válido.');
+    if (
+      !validarData(data) ||
+      !peso ||
+      !Number.isFinite(pesoNumerico) ||
+      pesoNumerico <= 0
+    ) {
+      Alert.alert(
+        'Atenção',
+        'Informe uma data válida no formato DD-MM-AAAA e um peso válido.'
+      );
       return;
     }
 
     try {
       setSalvando(true);
 
-      await capsService.cadastrarRegistro(data, pesoNumerico);
+      const dataParaBanco = converterDataParaBanco(data);
+
+      await capsService.cadastrarRegistro(dataParaBanco, pesoNumerico);
 
       Alert.alert('Sucesso', 'Doação cadastrada com sucesso!');
 
@@ -220,7 +266,7 @@ export default function DashRegistration() {
     if (item.tipo !== 'MANUAL') return;
 
     setEditandoId(item.id);
-    setDataEdicao(item.data);
+    setDataEdicao(converterDataParaExibicao(item.data));
     setPesoEdicao(String(item.quantidadeKg).replace('.', ','));
   };
 
@@ -229,21 +275,26 @@ export default function DashRegistration() {
     const pesoNumerico = Number(pesoEdicao.replace(',', '.'));
 
     if (
-      !dataEdicao ||
+      !validarData(dataEdicao) ||
       !pesoEdicao ||
       !Number.isFinite(pesoNumerico) ||
       pesoNumerico <= 0
     ) {
-      Alert.alert('Atenção', 'Informe uma data e um peso válido.');
+      Alert.alert(
+        'Atenção',
+        'Informe uma data válida no formato DD-MM-AAAA e um peso válido.'
+      );
       return;
     }
 
     try {
       setSalvando(true);
 
+      const dataParaBanco = converterDataParaBanco(dataEdicao);
+
       await capsService.editarRegistro(
         editandoId!,
-        dataEdicao,
+        dataParaBanco,
         pesoNumerico
       );
 
@@ -454,7 +505,8 @@ export default function DashRegistration() {
                 label="Data da doação"
                 value={data}
                 onChangeText={setData}
-                placeholder="AAAA-MM-DD"
+                placeholder="DD-MM-AAAA"
+                keyboardType="numeric"
               />
 
               <Campo
@@ -688,7 +740,7 @@ export default function DashRegistration() {
                           <TextInput
                             value={dataEdicao}
                             onChangeText={setDataEdicao}
-                            placeholder="AAAA-MM-DD"
+                            placeholder="DD-MM-AAAA"
                             autoFocus
                             placeholderTextColor="#94A3B8"
                             className="rounded-xl border bg-purple-50 px-4 py-3 text-base text-slate-800"
@@ -696,7 +748,7 @@ export default function DashRegistration() {
                           />
                         ) : (
                           <Text className="font-semibold text-slate-700">
-                            {formatarData(item.data)}
+                            {converterDataParaExibicao(item.data)}
                           </Text>
                         )}
                       </View>
