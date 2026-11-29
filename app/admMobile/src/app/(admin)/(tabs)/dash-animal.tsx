@@ -104,44 +104,45 @@ export default function DashAnimal() {
   }
 
   // Validar formulário
-  function validateForm(values: AnimalForm) {
-    const dateIsValid =
-      /^\d{4}-\d{2}-\d{2}$/.test(values.data) &&
-      !Number.isNaN(
-        new Date(`${values.data}T00:00:00`).getTime()
-      );
+ 
+function validateForm(values: AnimalForm) {
+  const data = values.data.trim();
 
-    if (!dateIsValid) {
-      Alert.alert('Atenção', 'Informe uma data válida (AAAA-MM-DD).');
-      return false;
-    }
-
-    const [year, month, day] = values.data.split('-').map(Number);
-    const date = new Date(year, month - 1, day);
-
-    if (
-      date.getFullYear() !== year ||
-      date.getMonth() !== month - 1 ||
-      date.getDate() !== day
-    ) {
-      Alert.alert('Atenção', 'A data informada não existe.');
-      return false;
-    }
-
-    if (!values.quantidade.trim()) {
-      Alert.alert('Atenção', 'Informe a quantidade.');
-      return false;
-    }
-
-    const quantidade = Number(values.quantidade);
-
-    if (!Number.isInteger(quantidade) || quantidade <= 0) {
-      Alert.alert('Atenção', 'Informe uma quantidade inteira maior que zero.');
-      return false;
-    }
-
-    return true;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) {
+    Alert.alert('Atenção', 'Informe uma data válida (AAAA-MM-DD).');
+    return false;
   }
+
+  const [year, month, day] = data.split('-').map(Number);
+
+  const date = new Date(year, month - 1, day);
+
+  if (
+    date.getFullYear() !== year ||
+    date.getMonth() !== month - 1 ||
+    date.getDate() !== day
+  ) {
+    Alert.alert('Atenção', 'A data informada não existe.');
+    return false;
+  }
+
+  if (!values.quantidade.trim()) {
+    Alert.alert('Atenção', 'Informe a quantidade.');
+    return false;
+  }
+
+  const quantidade = Number(values.quantidade);
+
+  if (!Number.isInteger(quantidade) || quantidade <= 0) {
+    Alert.alert(
+      'Atenção',
+      'Informe uma quantidade inteira maior que zero.'
+    );
+    return false;
+  }
+
+  return true;
+}
 
   // Cadastrar animal
   async function createAnimal() {
@@ -151,7 +152,7 @@ export default function DashAnimal() {
       setSaving(true);
 
       await animalsService.create({
-        data: form.data,
+        data: form.data.trim(),
         tipoAnimal: form.tipoAnimal,
         quantidade: Number(form.quantidade),
       });
@@ -192,7 +193,7 @@ export default function DashAnimal() {
       setSaving(true);
 
       await animalsService.update(editingId.toString(), {
-        data: editForm.data,
+        data: editForm.data.trim(),
         tipoAnimal: editForm.tipoAnimal,
         quantidade: Number(editForm.quantidade),
       });
