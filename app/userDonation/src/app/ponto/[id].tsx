@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -10,6 +9,7 @@ import {
   TextInput,
   View,
   useColorScheme,
+  useWindowDimensions,
 } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -131,6 +131,12 @@ export default function PontoScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const colorScheme = useColorScheme();
   const isDark = colorScheme === 'dark';
+  const { width: windowWidth } = useWindowDimensions();
+
+  // Calcula largura útil exata da imagem no mobile (descontando paddings laterais)
+  const larguraImagem = Math.min(windowWidth - 48, 420);
+  // Proporção 3:4 (altura = largura * 4 / 3)
+  const alturaImagem = Math.round((larguraImagem * 4) / 3);
 
   const [ponto, setPonto] = useState<CollectionPoint | null>(null);
   const [carregando, setCarregando] = useState(true);
@@ -248,7 +254,6 @@ export default function PontoScreen() {
 
           {/* Boas-vindas e informações do ponto */}
           <View className="mb-5 w-full rounded-[22px] border border-[#EBD2C3] bg-white p-3 dark:border-[#49362E] dark:bg-[#29211D] sm:p-4">
-
             {/* Boas-vindas */}
             {nomeDoador && (
               <>
@@ -316,80 +321,27 @@ export default function PontoScreen() {
             </Text>
           </View>
 
-          {/* Introdução e instruções */}
-          <View className="mb-5 w-full rounded-[22px] border border-[#EBD2C3] bg-white p-5 dark:border-[#49362E] dark:bg-[#29211D] sm:p-6">
-
-            {/* Introdução */}
-            <View className="mb-5">
-              <Text className="text-xl font-extrabold text-[#59331F] dark:text-[#F4E6DE] sm:text-2xl">
+          {/* Introdução e instruções (proporcional para mobile) */}
+          <View className="mb-4 w-full rounded-[22px] border border-[#EBD2C3] bg-white p-4 dark:border-[#49362E] dark:bg-[#29211D] sm:p-5">
+            <View className="mb-3">
+              <Text className="text-lg font-extrabold text-[#59331F] dark:text-[#F4E6DE] sm:text-xl">
                 {nomeDoador
                   ? `${nomeDoador}, sua doação começa aqui!`
                   : 'Sua doação começa aqui!'}
               </Text>
-
-              <Text className="mt-2 text-sm leading-6 text-[#806B60] dark:text-[#C8B5AA] sm:text-base">
-                Siga as instruções abaixo para preparar suas tampinhas e
-                registrar sua contribuição.
-              </Text>
             </View>
 
-            {/* Divisória */}
-            <View className="mb-5 h-[1px] w-full bg-[#EBD2C3] dark:bg-[#49362E]" />
-
-            {/* Etapas da doação */}
-            <Text className="mb-5 text-lg font-bold text-[#59331F] dark:text-[#F4E6DE] sm:text-xl">
-              Como realizar sua doação
-            </Text>
-
-            {[
-              {
-                number: '1',
-                title: 'Separe as tampinhas',
-                description:
-                  'Separe as tampinhas plásticas que deseja doar.',
-              },
-              {
-                number: '2',
-                title: 'Prepare a pesagem',
-                description:
-                  'Deixe as tampinhas prontas para serem colocadas na balança.',
-              },
-              {
-                number: '3',
-                title: 'Confira o peso',
-                description:
-                  'Acompanhe a leitura do peso durante o registro da doação.',
-              },
-              {
-                number: '4',
-                title: 'Entregue sua doação',
-                description:
-                  'Finalize o registro e contribua com o projeto.',
-              },
-            ].map((step, index) => (
-              <View
-                key={step.number}
-                className={`flex-row items-start ${
-                  index !== 3 ? 'mb-5' : ''
-                }`}
-              >
-                <View className="mr-4 h-10 w-10 items-center justify-center rounded-full bg-[#F2DCCF] dark:bg-[#49362E]">
-                  <Text className="font-bold text-[#8B4B2B] dark:text-[#E8B99F]">
-                    {step.number}
-                  </Text>
-                </View>
-
-                <View className="flex-1">
-                  <Text className="font-bold text-[#59331F] dark:text-[#F4E6DE]">
-                    {step.title}
-                  </Text>
-
-                  <Text className="mt-1 text-sm leading-5 text-[#806B60] dark:text-[#C8B5AA]">
-                    {step.description}
-                  </Text>
-                </View>
-              </View>
-            ))}
+            <View className="items-center justify-center overflow-hidden rounded-xl bg-[#FFF9F5] dark:bg-[#1C1715]">
+              <Image
+                source={require('@/assets/images/ilustracao-instrucoes.png')}
+                style={{
+                  width: larguraImagem,
+                  height: alturaImagem,
+                }}
+                resizeMode="contain"
+                accessibilityLabel="Instruções de doação: 1. Clique em ir para doação. 2. Coloque o recipiente vazio e espere a tara. 3. Coloque as tampinhas e espere a pesagem. 4. Clique em Confirmar doação."
+              />
+            </View>
           </View>
 
           {/* Aviso */}
@@ -405,10 +357,10 @@ export default function PontoScreen() {
             onPress={iniciarDoacao}
             className="w-full items-center rounded-2xl bg-[#8B4B2B] px-6 py-4 active:bg-[#704027]"
             accessibilityRole="button"
-            accessibilityLabel="Iniciar doação"
+            accessibilityLabel="Ir para doação"
           >
             <Text className="text-base font-bold text-white sm:text-lg">
-              Iniciar doação
+              Ir para doação
             </Text>
           </Pressable>
 
