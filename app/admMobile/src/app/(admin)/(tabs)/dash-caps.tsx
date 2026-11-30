@@ -675,7 +675,7 @@ export default function DashRegistration() {
               </View>
 
               <View className="flex-row items-center gap-2">
-                <View className="h-3 w-3 rounded-full bg-slate-400" />
+                <View className="h-3 w-3 rounded-full bg-blue-600" />
                 <Text className="text-xs text-slate-600">
                   Balança IoT
                 </Text>
@@ -720,7 +720,7 @@ export default function DashRegistration() {
                     key={`${item.tipo}-${item.id}`}
                     className="rounded-2xl border-l-4 bg-white p-5 shadow-sm"
                     style={{
-                      borderLeftColor: manual ? COR_PRINCIPAL : '#94A3B8',
+                      borderLeftColor: manual ? COR_PRINCIPAL : '#2563EB',
                     }}
                   >
                     {/* CABEÇALHO DO CARD */}
@@ -730,13 +730,13 @@ export default function DashRegistration() {
                       </Text>
 
                       <View
-                        className={`rounded-full px-3 py-1 ${manual ? 'bg-purple-50' : 'bg-slate-100'
+                        className={`rounded-full px-3 py-1 ${manual ? 'bg-purple-50' : 'bg-blue-50'
                           }`}
                       >
                         <Text
                           className="text-xs font-bold"
                           style={{
-                            color: manual ? COR_PRINCIPAL : '#64748B',
+                            color: manual ? COR_PRINCIPAL : '#2563EB',
                           }}
                         >
                           {manual ? 'MANUAL' : 'BALANÇA IoT'}
