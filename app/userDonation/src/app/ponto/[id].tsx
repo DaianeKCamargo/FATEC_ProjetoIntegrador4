@@ -277,15 +277,6 @@ export default function PontoScreen() {
                 {ponto.name}
               </Text>
 
-              <Text className="mt-2 text-sm leading-6 text-white sm:text-base">
-                {endereco.street}, {endereco.number}
-                {endereco.complement ? ` - ${endereco.complement}` : ''}
-                {' • '}
-                {endereco.district}
-                {' • '}
-                {endereco.city}
-              </Text>
-
               <View className="mt-4 self-start rounded-full bg-[#F2DCCF] px-4 py-2">
                 <Text className="text-xs font-bold text-[#704027]">
                   Ponto aprovado
