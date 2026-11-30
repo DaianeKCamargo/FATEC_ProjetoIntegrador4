@@ -26,6 +26,7 @@ type CampoProps = {
   onChangeText: (text: string) => void;
   placeholder: string;
   keyboardType?: 'default' | 'numeric' | 'decimal-pad';
+  maxLength?: number;
 };
 
 const COR_PRINCIPAL = '#8754bf';
@@ -44,8 +45,21 @@ const converterDataParaBanco = (data: string) => {
   return `${ano}-${mes}-${dia}`;
 };
 
+const formatarEntradaData = (value: string) => {
+  const digits = value.replace(/\D/g, '').slice(0, 8);
+
+  if (digits.length <= 2) return digits;
+  if (digits.length <= 4) {
+    return `${digits.slice(0, 2)}-${digits.slice(2)}`;
+  }
+
+  return `${digits.slice(0, 2)}-${digits.slice(2, 4)}-${digits.slice(4)}`;
+};
+
 // Valida se a data existe no calendário
 const validarData = (data: string) => {
+  if (!/^\d{2}-\d{2}-\d{4}$/.test(data)) return false;
+
   const partes = data.split('-');
 
   if (partes.length !== 3) return false;
@@ -78,6 +92,7 @@ function Campo({
   onChangeText,
   placeholder,
   keyboardType = 'default',
+  maxLength,
 }: CampoProps) {
   return (
     <View className="flex-1 gap-2">
@@ -90,6 +105,7 @@ function Campo({
         onChangeText={onChangeText}
         placeholder={placeholder}
         keyboardType={keyboardType}
+        maxLength={maxLength}
         placeholderTextColor="#94A3B8"
         className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-base text-slate-800"
       />
@@ -504,9 +520,10 @@ export default function DashRegistration() {
               <Campo
                 label="Data da doação"
                 value={data}
-                onChangeText={setData}
+                onChangeText={(value) => setData(formatarEntradaData(value))}
                 placeholder="DD-MM-AAAA"
                 keyboardType="numeric"
+                maxLength={10}
               />
 
               <Campo
@@ -739,9 +756,13 @@ export default function DashRegistration() {
                         {emEdicao ? (
                           <TextInput
                             value={dataEdicao}
-                            onChangeText={setDataEdicao}
+                            onChangeText={(value) =>
+                              setDataEdicao(formatarEntradaData(value))
+                            }
                             placeholder="DD-MM-AAAA"
                             autoFocus
+                            keyboardType="numeric"
+                            maxLength={10}
                             placeholderTextColor="#94A3B8"
                             className="rounded-xl border bg-purple-50 px-4 py-3 text-base text-slate-800"
                             style={{ borderColor: COR_PRINCIPAL }}

@@ -22,18 +22,51 @@ interface AnimalForm {
   quantidade: string;
 }
 
-const initialForm: AnimalForm = {
-  data: '',
-  tipoAnimal: 'gato',
-  quantidade: '',
-};
+function getTodayDateInput() {
+  const today = new Date();
+  const day = String(today.getDate()).padStart(2, '0');
+  const month = String(today.getMonth() + 1).padStart(2, '0');
+
+  return `${day}-${month}-${today.getFullYear()}`;
+}
+
+function createInitialForm(): AnimalForm {
+  return {
+    data: getTodayDateInput(),
+    tipoAnimal: 'gato',
+    quantidade: '',
+  };
+}
+
+function formatDateInput(value: string) {
+  const digits = value.replace(/\D/g, '').slice(0, 8);
+
+  if (digits.length <= 2) return digits;
+  if (digits.length <= 4) {
+    return `${digits.slice(0, 2)}-${digits.slice(2)}`;
+  }
+
+  return `${digits.slice(0, 2)}-${digits.slice(2, 4)}-${digits.slice(4)}`;
+}
 
 function formatLocalDate(value: string) {
   if (!value) return '';
 
   const [year, month, day] = value.slice(0, 10).split('-');
 
-  return `${day}/${month}/${year}`;
+  return `${day}-${month}-${year}`;
+}
+
+function formatDateForInput(value: string) {
+  const [year, month, day] = value.slice(0, 10).split('-');
+
+  return `${day}-${month}-${year}`;
+}
+
+function formatDateForDatabase(value: string) {
+  const [day, month, year] = value.split('-');
+
+  return `${year}-${month}-${day}`;
 }
 
 function getDateValue(value: string) {
@@ -46,17 +79,19 @@ export default function DashAnimal() {
   const [saving, setSaving] = useState(false);
 
   // Cadastro
-  const [form, setForm] = useState<AnimalForm>(initialForm);
+  const [form, setForm] = useState<AnimalForm>(createInitialForm);
 
   // Filtros
-  const [filterDate, setFilterDate] = useState('');
+  const [filterDay, setFilterDay] = useState('');
+  const [filterMonth, setFilterMonth] = useState('');
+  const [filterYear, setFilterYear] = useState('');
   const [filterType, setFilterType] = useState<
     'todos' | AnimalType
   >('todos');
 
   // Edição
   const [editingId, setEditingId] = useState<number | null>(null);
-  const [editForm, setEditForm] = useState<AnimalForm>(initialForm);
+  const [editForm, setEditForm] = useState<AnimalForm>(createInitialForm);
 
   // Carregar registros
   async function loadData() {
@@ -108,12 +143,12 @@ export default function DashAnimal() {
 function validateForm(values: AnimalForm) {
   const data = values.data.trim();
 
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) {
-    Alert.alert('Atenção', 'Informe uma data válida (AAAA-MM-DD).');
+  if (!/^\d{2}-\d{2}-\d{4}$/.test(data)) {
+    Alert.alert('Atenção', 'Informe uma data válida (DD-MM-AAAA).');
     return false;
   }
 
-  const [year, month, day] = data.split('-').map(Number);
+  const [day, month, year] = data.split('-').map(Number);
 
   const date = new Date(year, month - 1, day);
 
@@ -152,12 +187,12 @@ function validateForm(values: AnimalForm) {
       setSaving(true);
 
       await animalsService.create({
-        data: form.data.trim(),
+        data: formatDateForDatabase(form.data.trim()),
         tipoAnimal: form.tipoAnimal,
         quantidade: Number(form.quantidade),
       });
 
-      setForm(initialForm);
+      setForm(createInitialForm());
 
       Alert.alert('Sucesso', 'Registro cadastrado com sucesso!');
 
@@ -179,7 +214,7 @@ function validateForm(values: AnimalForm) {
     setEditingId(item.id);
 
     setEditForm({
-      data: getDateValue(item.data),
+      data: formatDateForInput(getDateValue(item.data)),
       tipoAnimal: item.tipoAnimal,
       quantidade: String(item.quantidade),
     });
@@ -193,13 +228,13 @@ function validateForm(values: AnimalForm) {
       setSaving(true);
 
       await animalsService.update(editingId.toString(), {
-        data: editForm.data.trim(),
+        data: formatDateForDatabase(editForm.data.trim()),
         tipoAnimal: editForm.tipoAnimal,
         quantidade: Number(editForm.quantidade),
       });
 
       setEditingId(null);
-      setEditForm(initialForm);
+      setEditForm(createInitialForm());
 
       Alert.alert('Sucesso', 'Registro atualizado com sucesso!');
 
@@ -254,22 +289,25 @@ function validateForm(values: AnimalForm) {
   const filteredAnimals = useMemo(() => {
     return animals
       .filter((item) => {
-        const month = getDateValue(item.data).slice(0, 7);
+        const [year, month, day] = getDateValue(item.data).split('-');
 
-        const byDate = !filterDate || month === filterDate;
+        const byDay = !filterDay || day === filterDay.padStart(2, '0');
+        const byMonth =
+          !filterMonth || month === filterMonth.padStart(2, '0');
+        const byYear = !filterYear || year === filterYear;
 
         const byType =
           filterType === 'todos' ||
           item.tipoAnimal === filterType;
 
-        return byDate && byType;
+        return byDay && byMonth && byYear && byType;
       })
       .sort(
         (a, b) =>
           new Date(b.data).getTime() -
           new Date(a.data).getTime()
       );
-  }, [animals, filterDate, filterType]);
+  }, [animals, filterDay, filterMonth, filterYear, filterType]);
 
   // Resumo
   const summary = useMemo(() => {
@@ -309,10 +347,12 @@ function validateForm(values: AnimalForm) {
 
           <TextInput
             className="rounded-xl border border-gray-300 bg-white px-4 py-3 text-gray-800"
-            placeholder="AAAA-MM-DD"
+            placeholder="DD-MM-AAAA"
             placeholderTextColor="#9CA3AF"
+            keyboardType="number-pad"
             value={values.data}
-            onChangeText={(value) => change('data', value)}
+            onChangeText={(value) => change('data', formatDateInput(value))}
+            maxLength={10}
           />
         </View>
 
@@ -376,7 +416,7 @@ function validateForm(values: AnimalForm) {
             <Pressable
               onPress={() => {
                 setEditingId(null);
-                setEditForm(initialForm);
+                setEditForm(createInitialForm());
               }}
               className="items-center rounded-xl bg-gray-200 px-5 py-3"
             >
@@ -474,18 +514,43 @@ function validateForm(values: AnimalForm) {
           Filtrar registros
         </Text>
 
-        <Text className="mb-2 font-semibold text-gray-700">
-          Mês (AAAA-MM)
-        </Text>
+        <View className="mb-4 flex-row gap-3">
+          <View className="flex-1 gap-2">
+            <Text className="font-semibold text-gray-700">Dia</Text>
+            <TextInput
+              className="rounded-xl border border-gray-300 px-4 py-3 text-gray-800"
+              placeholder="DD"
+              placeholderTextColor="#9CA3AF"
+              keyboardType="number-pad"
+              value={filterDay}
+              onChangeText={setFilterDay}
+            />
+          </View>
 
-        <TextInput
-          className="mb-4 rounded-xl border border-gray-300 px-4 py-3 text-gray-800"
-          placeholder="Ex.: 2026-11"
-          placeholderTextColor="#9CA3AF"
-          value={filterDate}
-          onChangeText={setFilterDate}
-          maxLength={7}
-        />
+          <View className="flex-1 gap-2">
+            <Text className="font-semibold text-gray-700">Mês</Text>
+            <TextInput
+              className="rounded-xl border border-gray-300 px-4 py-3 text-gray-800"
+              placeholder="MM"
+              placeholderTextColor="#9CA3AF"
+              keyboardType="number-pad"
+              value={filterMonth}
+              onChangeText={setFilterMonth}
+            />
+          </View>
+
+          <View className="flex-1 gap-2">
+            <Text className="font-semibold text-gray-700">Ano</Text>
+            <TextInput
+              className="rounded-xl border border-gray-300 px-4 py-3 text-gray-800"
+              placeholder="AAAA"
+              placeholderTextColor="#9CA3AF"
+              keyboardType="number-pad"
+              value={filterYear}
+              onChangeText={setFilterYear}
+            />
+          </View>
+        </View>
 
         <Text className="mb-2 font-semibold text-gray-700">
           Tipo de animal
@@ -517,7 +582,9 @@ function validateForm(values: AnimalForm) {
 
         <Pressable
           onPress={() => {
-            setFilterDate('');
+            setFilterDay('');
+            setFilterMonth('');
+            setFilterYear('');
             setFilterType('todos');
           }}
           className="mt-4 self-start"
